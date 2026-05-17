@@ -17,8 +17,9 @@ const utils = {
 		let code_challenge = btoa(String.fromCharCode(...new Uint8Array(hashed))).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_')
 
 		localStorage.setItem('code_verifier', code_verifier) // save the random string secret
-		location = "https://accounts.spotify.com/authorize?client_id=d99b082b01d74d61a100c9a0e056380b" +
-			"&redirect_uri=" + encodeURIComponent(location.origin) +
+                // client_id: "d99b082b01d74d61a100c9a0e056380b"
+		location = "https://accounts.spotify.com/authorize?client_id=29511cadc3e44d5f9bbbba6b40f4a636" +
+			"&redirect_uri=" + encodeURIComponent('http://127.0.0.1:8383/exportify-uixed/index.html') + //location.origin) +
 			"&scope=playlist-read-private%20playlist-read-collaborative%20user-library-read" + // access to particular scopes of info defined here
 			"&response_type=code&code_challenge_method=S256&code_challenge=" + code_challenge
 	},
@@ -114,6 +115,17 @@ class PlaylistTable extends React.Component {
 	render() {
 		if (this.state?.playlists.length > 0) {
 			return React.createElement("div", { id: "playlists" },
+                        React.createElement("div", { className: "text-right", style: { marginBottom: "10px" } },
+	React.createElement("button", {
+		className: "btn btn-default btn-xs",
+		type: "submit",
+		id: "exportAll",
+		onClick: () => PlaylistExporter.exportAll(this.state.playlists)
+	},
+		React.createElement("i", { className: "fa fa-file-archive-o" }),
+		" Export All"
+	)
+),
 				React.createElement("table", { className: "table table-hover" },
 					// table header
 					React.createElement("thead", null, // have to explicitly pass null because the children come as *args _after_ the second argument
@@ -125,10 +137,7 @@ class PlaylistTable extends React.Component {
 								React.createElement("i", { className: "fa fa-fw fa-sort", style: { color: '#C0C0C0' }, id: "sortByOwner", onClick: () => this.sortRows("Owner")} )),
 							React.createElement("th", {style: {minWidth: "100px"}}, "Tracks",
 								React.createElement("i", { className: "fa fa-fw fa-sort", style: { color: '#C0C0C0' }, id: "sortByTracks", onClick: () => this.sortRows("Tracks")} )),
-							React.createElement("th", { className: "text-right"},
-								React.createElement("button", { className: "btn btn-default btn-xs", type: "submit", id: "exportAll",
-									onClick: () => PlaylistExporter.exportAll(this.state.playlists) },
-									React.createElement("i", { className: "fa fa-file-archive-o"}), " Export All")))),
+							React.createElement("th", null))),
 					//table body
 					React.createElement("tbody", null,
 						this.state.playlists.map((playlist, i) =>
@@ -298,10 +307,12 @@ let PlaylistExporter = {
 onload = async () => {
 	let code = new URLSearchParams(location.search).get('code') // try to snag a code out of the url, in case this is after authorize()
 	if (code) {
-		history.replaceState({}, '', '/') // get rid of the ugly code string from the browser bar
+		// history.replaceState({}, '', '/') // get rid of the ugly code string from the browser bar
+                history.replaceState({}, '', location.pathname)
 
 		let response = await fetch("https://accounts.spotify.com/api/token", { method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-			body: new URLSearchParams({client_id: "d99b082b01d74d61a100c9a0e056380b", grant_type: 'authorization_code', code: code, redirect_uri: location.origin,
+			body: new URLSearchParams({client_id: "29511cadc3e44d5f9bbbba6b40f4a636", grant_type: 'authorization_code', code: code, redirect_uri: 'http://127.0.0.1:8383/exportify-uixed/index.html', //location.origin,
+                        // client_id: "d99b082b01d74d61a100c9a0e056380b"
 				code_verifier: localStorage.getItem('code_verifier')}) }) // POST to get the access token, then fish it out of the response body
 		localStorage.setItem('access_token', (await response.json()).access_token) // https://stackoverflow.com/questions/59555534/why-is-json-asynchronous
 		localStorage.setItem('access_token_timestamp', Date.now())
